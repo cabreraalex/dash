@@ -46,6 +46,24 @@ extension View {
     }
 }
 
+// MARK: - Safe URL Opening
+
+import AppKit
+
+enum SafeOpen {
+    /// Only opens HTTPS URLs on github.com
+    static func gitHubURL(_ urlString: String) {
+        guard let url = URL(string: urlString),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "https",
+              let host = url.host?.lowercased(),
+              host == "github.com" || host.hasSuffix(".github.com") else {
+            return
+        }
+        NSWorkspace.shared.open(url)
+    }
+}
+
 // MARK: - Cached RelativeDateTimeFormatter
 
 enum SharedFormatters {

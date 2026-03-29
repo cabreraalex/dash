@@ -21,9 +21,7 @@ struct PRListView: View {
                                 let firstUnread = pr.latestComments.first { !readStateStore.isRead($0.id) }
                                 let target = firstUnread?.url ?? pr.url
                                 readStateStore.markAllRead(pr.latestComments.map(\.id))
-                                if let url = URL(string: target) {
-                                    NSWorkspace.shared.open(url)
-                                }
+                                SafeOpen.gitHubURL(target)
                             }
                     }
                 }

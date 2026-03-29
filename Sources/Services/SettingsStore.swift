@@ -40,7 +40,7 @@ final class SettingsStore {
         let fm = FileManager.default
         do {
             if !fm.fileExists(atPath: directory.path) {
-                try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+                try fm.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             }
             let persisted = PersistedSettings(
                 selectedRepos: Array(selectedRepos).sorted(),
@@ -49,6 +49,7 @@ final class SettingsStore {
             )
             let data = try JSONEncoder().encode(persisted)
             try data.write(to: url, options: .atomic)
+            try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
         } catch {}
     }
 
@@ -85,9 +86,12 @@ final class SettingsStore {
         showAllRepos || selectedRepos.contains(repo)
     }
 
+    private static let repoNamePattern = try! NSRegularExpression(pattern: "^[a-zA-Z0-9._-]+/[a-zA-Z0-9._-]+$")
+
     func addManualRepo(_ repo: String) {
-        let trimmed = repo.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, trimmed.contains("/") else { return }
+        let trimmed = repo.trimmingCharacters(in: .whitespacesAndNewlines)
+        let range = NSRange(trimmed.startIndex..., in: trimmed)
+        guard Self.repoNamePattern.firstMatch(in: trimmed, range: range) != nil else { return }
         if !availableRepos.contains(trimmed) {
             availableRepos.insert(trimmed, at: 0)
         }

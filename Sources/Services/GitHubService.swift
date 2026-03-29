@@ -137,7 +137,7 @@ final class GitHubService {
         """
 
         return """
-        query {
+        query($searchQuery: String!) {
           myPRs: viewer {
             pullRequests(first: 50, states: OPEN, orderBy: {field: UPDATED_AT, direction: DESC}) {
               nodes {
@@ -145,7 +145,7 @@ final class GitHubService {
               }
             }
           }
-          reviewRequests: search(query: "is:open is:pr review-requested:\(username)", type: ISSUE, first: 50) {
+          reviewRequests: search(query: $searchQuery, type: ISSUE, first: 50) {
             nodes {
               ... on PullRequest {
                 \(prFields)
@@ -154,6 +154,10 @@ final class GitHubService {
           }
         }
         """
+    }
+
+    private func buildVariables() -> [String: Any] {
+        ["searchQuery": "is:open is:pr review-requested:\(username)"]
     }
 
     // MARK: - Fetch
@@ -171,7 +175,7 @@ final class GitHubService {
         }
 
         do {
-            let dataDict = try await graphQLRequest(query: buildQuery())
+            let dataDict = try await graphQLRequest(query: buildQuery(), variables: buildVariables())
 
             // Parse my PRs
             var parsedMyPRs: [PullRequest] = []
@@ -209,8 +213,9 @@ final class GitHubService {
 
     // MARK: - GraphQL Helper
 
-    private func graphQLRequest(query: String) async throws -> [String: Any] {
-        let jsonBody: [String: Any] = ["query": query]
+    private func graphQLRequest(query: String, variables: [String: Any]? = nil) async throws -> [String: Any] {
+        var jsonBody: [String: Any] = ["query": query]
+        if let variables { jsonBody["variables"] = variables }
         let bodyData = try JSONSerialization.data(withJSONObject: jsonBody)
 
         var request = URLRequest(url: endpoint)
